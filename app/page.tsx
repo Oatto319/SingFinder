@@ -3,19 +3,21 @@
 import { useState } from "react";
 import { NavBar } from "./components/NavBar";
 import { SongCarousel } from "./components/SongCarousel";
-import { SearchOverlay } from "./components/SearchOverlay";
+import { SearchDropdown } from "./components/SearchDropdown";
+import { ListeningScreen } from "./components/ListeningScreen";
 import { CloseIcon, MicIcon } from "./components/icons";
 
 export default function Home() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const [showTooltip, setShowTooltip] = useState(true);
 
   return (
     <div className="relative flex min-h-screen flex-1 flex-col overflow-hidden bg-[#0a1a2f]">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,rgba(56,189,248,0.25),transparent_55%),radial-gradient(circle_at_85%_60%,rgba(45,212,191,0.2),transparent_50%),linear-gradient(135deg,#0a1a2f,#13293f_45%,#1c3a52)]" />
 
-      <div className="relative z-10 flex flex-1 flex-col">
-        <NavBar />
+      <div className="relative flex flex-1 flex-col">
+        <NavBar onSearchClick={() => setIsSearchOpen(true)} />
 
         <main className="flex w-full flex-1 flex-col items-center gap-12 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-12 lg:py-16 xl:px-20">
           <div className="flex max-w-lg flex-col items-center gap-4 text-center lg:items-start lg:text-left">
@@ -38,12 +40,12 @@ export default function Home() {
 
       <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3">
         {showTooltip && (
-          <div className="relative max-w-[220px] rounded-2xl bg-white px-4 py-3 text-left text-slate-900 shadow-xl">
+          <div className="relative max-w-[220px] animate-slide-up rounded-2xl bg-white px-4 py-3 text-left text-slate-900 shadow-xl">
             <button
               type="button"
               aria-label="ปิดคำแนะนำ"
               onClick={() => setShowTooltip(false)}
-              className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full text-slate-400 hover:text-slate-600"
+              className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 active:scale-90"
             >
               <CloseIcon className="h-3.5 w-3.5" />
             </button>
@@ -53,18 +55,25 @@ export default function Home() {
             </p>
           </div>
         )}
-        <button
-          type="button"
-          aria-label="เปิดหน้าค้นหาเพลง"
-          onClick={() => setIsSearchOpen(true)}
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-2xl transition-transform hover:scale-105 active:scale-95"
-        >
-          <MicIcon className="h-7 w-7" />
-        </button>
+        <div className="relative flex items-center justify-center">
+          <span className="absolute inline-flex h-16 w-16 animate-breathe rounded-full bg-cyan-400" />
+          <button
+            type="button"
+            aria-label="ฮัมเพลงเพื่อค้นหา"
+            onClick={() => setIsListening(true)}
+            className="relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-2xl transition-transform duration-150 hover:scale-110 active:scale-95"
+          >
+            <MicIcon className="h-7 w-7" />
+          </button>
+        </div>
       </div>
 
       {isSearchOpen && (
-        <SearchOverlay onClose={() => setIsSearchOpen(false)} />
+        <SearchDropdown onClose={() => setIsSearchOpen(false)} />
+      )}
+
+      {isListening && (
+        <ListeningScreen onCancel={() => setIsListening(false)} />
       )}
     </div>
   );

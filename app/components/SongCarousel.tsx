@@ -74,7 +74,8 @@ export function SongCarousel() {
             <p className="text-base text-white/60">เพลงใหม่ที่มาแรงเร็ว</p>
           </div>
           <div
-            className={`overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${active.gradient} shadow-2xl`}
+            key={active.title}
+            className={`animate-scale-in overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${active.gradient} shadow-2xl transition-transform duration-300 hover:-translate-y-1 hover:shadow-cyan-500/20`}
           >
             <div className="flex aspect-square items-end justify-end p-6">
               <SoundWaveIcon className="h-14 w-14 text-slate-900/20" />
@@ -94,7 +95,7 @@ export function SongCarousel() {
                 <button
                   type="button"
                   aria-label="แชร์เพลงนี้"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-90"
                 >
                   <ShareIcon className="h-4 w-4" />
                 </button>
@@ -124,10 +125,10 @@ export function SongCarousel() {
             aria-label={`ดูเพลง ${song.title}`}
             aria-current={index === activeIndex}
             onClick={() => setActiveIndex(index)}
-            className={`h-1.5 rounded-full transition-all ${
+            className={`h-1.5 rounded-full transition-all duration-150 active:scale-90 ${
               index === activeIndex
                 ? "w-5 bg-white"
-                : "w-1.5 bg-white/30 hover:bg-white/50"
+                : "w-1.5 bg-white/30 hover:scale-125 hover:bg-white/50"
             }`}
           />
         ))}
