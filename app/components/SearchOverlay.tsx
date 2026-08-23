@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CloseIcon, MicIcon, SearchIcon } from "./icons";
+import { ListeningScreen } from "./ListeningScreen";
 
 type Mode = "hum" | "lyrics";
 
@@ -13,6 +14,10 @@ export function SearchOverlay({ onClose }: SearchOverlayProps) {
   const [mode, setMode] = useState<Mode>("hum");
   const [isListening, setIsListening] = useState(false);
   const [lyricsQuery, setLyricsQuery] = useState("");
+
+  if (isListening) {
+    return <ListeningScreen onCancel={() => setIsListening(false)} />;
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -71,29 +76,16 @@ export function SearchOverlay({ onClose }: SearchOverlayProps) {
         {mode === "hum" ? (
           <div className="flex flex-col items-center gap-5">
             <div className="relative flex h-32 w-32 items-center justify-center">
-              {isListening && (
-                <>
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-500/40" />
-                  <span className="absolute inline-flex h-24 w-24 animate-pulse rounded-full bg-cyan-500/20" />
-                </>
-              )}
               <button
                 type="button"
-                onClick={() => setIsListening((value) => !value)}
-                aria-pressed={isListening}
-                className={`relative flex h-24 w-24 items-center justify-center rounded-full text-white shadow-lg transition-transform active:scale-95 ${
-                  isListening
-                    ? "bg-gradient-to-br from-rose-500 to-orange-500"
-                    : "bg-gradient-to-br from-cyan-400 to-blue-600"
-                }`}
+                onClick={() => setIsListening(true)}
+                className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-lg transition-transform active:scale-95"
               >
                 <MicIcon />
               </button>
             </div>
             <p className="text-sm text-white/70">
-              {isListening
-                ? "กำลังฟัง... แตะเพื่อหยุด"
-                : "แตะไมโครโฟนแล้วฮัมหรือร้องเพลงที่คุณนึกถึง"}
+              แตะไมโครโฟนแล้วฮัมหรือร้องเพลงที่คุณนึกถึง
             </p>
           </div>
         ) : (
