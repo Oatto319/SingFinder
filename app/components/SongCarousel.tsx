@@ -48,55 +48,55 @@ export function SongCarousel() {
   const active = FEATURED_SONGS[activeIndex];
 
   return (
-    <div className="flex w-full flex-col items-center gap-6">
-      <div className="relative flex w-full items-center justify-center gap-3 overflow-hidden py-4 sm:gap-4">
+    <div className="flex w-full flex-col items-center gap-8">
+      <div className="relative flex w-full items-center justify-center gap-4 py-6 sm:gap-6">
         <div
           aria-hidden
-          className="hidden w-40 shrink-0 -rotate-6 flex-col gap-2 rounded-2xl border border-white/10 bg-white/5 p-3 opacity-60 shadow-xl backdrop-blur-sm [transform:perspective(900px)_rotateY(18deg)] sm:flex"
+          className="hidden w-52 shrink-0 -rotate-6 flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 opacity-60 shadow-xl backdrop-blur-sm [transform:perspective(900px)_rotateY(18deg)] 2xl:flex"
         >
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 gap-2">
             <div className="aspect-square rounded-lg bg-gradient-to-br from-fuchsia-300 to-purple-200" />
             <div className="aspect-square rounded-lg bg-gradient-to-br from-amber-200 to-orange-300" />
             <div className="aspect-square rounded-lg bg-gradient-to-br from-cyan-200 to-blue-300" />
             <div className="aspect-square rounded-lg bg-gradient-to-br from-emerald-200 to-teal-300" />
           </div>
-          <p className="text-xs font-semibold text-white">ค้นพบเพิ่มเติม</p>
-          <p className="text-[11px] leading-snug text-white/60">
+          <p className="text-sm font-semibold text-white">ค้นพบเพิ่มเติม</p>
+          <p className="text-xs leading-snug text-white/60">
             เพลงและศิลปินที่กำลังมาแรงทั่วโลกสัปดาห์นี้
           </p>
         </div>
 
-        <div className="flex w-full max-w-xs shrink-0 flex-col gap-3 sm:w-72">
+        <div className="flex w-full max-w-sm shrink-0 flex-col gap-4 sm:w-96">
           <div className="text-left">
-            <p className="text-lg font-bold text-white sm:text-xl">
+            <p className="text-2xl font-bold text-white sm:text-3xl">
               กำลังมาแรง
             </p>
-            <p className="text-sm text-white/60">เพลงใหม่ที่มาแรงเร็ว</p>
+            <p className="text-base text-white/60">เพลงใหม่ที่มาแรงเร็ว</p>
           </div>
           <div
-            className={`overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${active.gradient} shadow-2xl`}
+            className={`overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${active.gradient} shadow-2xl`}
           >
-            <div className="flex aspect-square items-end justify-end p-4">
-              <SoundWaveIcon className="h-10 w-10 text-slate-900/20" />
+            <div className="flex aspect-square items-end justify-end p-6">
+              <SoundWaveIcon className="h-14 w-14 text-slate-900/20" />
             </div>
-            <div className="bg-slate-900/70 px-4 py-3 backdrop-blur-sm">
-              <p className="truncate text-sm font-semibold text-white">
+            <div className="bg-slate-900/70 px-5 py-4 backdrop-blur-sm">
+              <p className="truncate text-lg font-semibold text-white">
                 {active.title}
               </p>
-              <p className="truncate text-xs text-white/60">
+              <p className="truncate text-sm text-white/60">
                 {active.artist}
               </p>
-              <div className="mt-2 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs text-white/50">
-                  <SoundWaveIcon className="h-3.5 w-3.5" />
+              <div className="mt-3 flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-sm text-white/50">
+                  <SoundWaveIcon className="h-4 w-4" />
                   {active.plays}
                 </span>
                 <button
                   type="button"
                   aria-label="แชร์เพลงนี้"
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
                 >
-                  <ShareIcon className="h-3.5 w-3.5" />
+                  <ShareIcon className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -105,12 +105,12 @@ export function SongCarousel() {
 
         <div
           aria-hidden
-          className="hidden w-40 shrink-0 rotate-6 flex-col gap-2 rounded-2xl border border-white/10 bg-gradient-to-br from-amber-300 to-yellow-200 p-3 opacity-50 shadow-xl [transform:perspective(900px)_rotateY(-18deg)] md:flex"
+          className="hidden w-52 shrink-0 rotate-6 flex-col gap-3 rounded-2xl border border-white/10 bg-gradient-to-br from-amber-300 to-yellow-200 p-4 opacity-50 shadow-xl [transform:perspective(900px)_rotateY(-18deg)] 2xl:flex"
         >
-          <p className="text-xs font-semibold text-slate-900/70">
+          <p className="text-sm font-semibold text-slate-900/70">
             ย้อนความหลัง
           </p>
-          <p className="text-[11px] leading-snug text-slate-900/50">
+          <p className="text-xs leading-snug text-slate-900/50">
             เพลงเก่าที่กลับมาฮิตอีกครั้ง
           </p>
         </div>
