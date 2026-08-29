@@ -7,24 +7,48 @@ type ListeningScreenProps = {
   onCancel: () => void;
 };
 
-type SingResult = {
-  source: "gemini";
+type VideoResult = {
   id: string;
+  videoId: string;
   title: string;
-  artist: string;
-  youtubeSearchUrl: string;
+  channelTitle: string;
+  thumbnailUrl: string;
 };
 
 type Phase = "recording" | "processing" | "confirm" | "error";
 
-function getClientId(): string {
-  const KEY = "singfinder-client-id";
-  let id = localStorage.getItem(KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(KEY, id);
-  }
-  return id;
+type SpeechRecognitionResultLike = {
+  isFinal: boolean;
+  0: { transcript: string };
+};
+
+type SpeechRecognitionEventLike = {
+  results: ArrayLike<SpeechRecognitionResultLike>;
+};
+
+type SpeechRecognitionErrorEventLike = {
+  error: string;
+};
+
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+};
+
+function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
+  const w = window as unknown as {
+    SpeechRecognition?: new () => SpeechRecognitionLike;
+    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
 export function ListeningScreen({ onCancel }: ListeningScreenProps) {
@@ -32,102 +56,80 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
   const [attempt, setAttempt] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
   const [queryDraft, setQueryDraft] = useState("");
-  const [results, setResults] = useState<SingResult[]>([]);
+  const [results, setResults] = useState<VideoResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
 
-  const streamRef = useRef<MediaStream | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const transcriptRef = useRef("");
 
   useEffect(() => {
     let cancelled = false;
 
-    async function submitRecording(blob: Blob) {
-      setPhase("processing");
-      try {
-        const formData = new FormData();
-        const extension = blob.type.includes("wav") ? "wav" : "webm";
-        formData.append("audio", blob, `recording.${extension}`);
-
-        const response = await fetch("/api/transcribe", {
-          method: "POST",
-          body: formData,
-        });
-        const data = await response.json();
-
-        if (cancelled) return;
-
-        if (!response.ok) {
-          if (response.status === 422) {
-            setErrorMessage("ฟังไม่ชัดเจน ลองร้องหรือฮัมให้ชัดและยาวขึ้นอีกนิด");
-          } else {
-            setErrorMessage("ไม่สามารถประมวลผลเสียงได้ กรุณาลองใหม่");
-          }
-          setPhase("error");
-          return;
-        }
-
-        setQueryDraft(data.transcript ?? "");
-        setResults([]);
-        setHasSearched(false);
-        setPhase("confirm");
-      } catch {
-        if (!cancelled) {
-          setErrorMessage("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่");
-          setPhase("error");
-        }
-      }
+    const SpeechRecognitionCtor = getSpeechRecognitionCtor();
+    if (!SpeechRecognitionCtor) {
+      setErrorMessage(
+        "เบราว์เซอร์นี้ไม่รองรับการถอดเสียง กรุณาใช้ Chrome หรือ Edge",
+      );
+      setPhase("error");
+      return;
     }
 
-    async function start() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (cancelled) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        streamRef.current = stream;
-        chunksRef.current = [];
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = "th-TH";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognitionRef.current = recognition;
+    transcriptRef.current = "";
 
-        const mimeType = MediaRecorder.isTypeSupported("audio/webm")
-          ? "audio/webm"
-          : undefined;
-        const recorder = new MediaRecorder(
-          stream,
-          mimeType ? { mimeType } : undefined
-        );
-        recorderRef.current = recorder;
+    recognition.onresult = (event) => {
+      let text = "";
+      for (let i = 0; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) text += result[0].transcript;
+      }
+      transcriptRef.current = text.trim();
+    };
 
-        recorder.ondataavailable = (event) => {
-          if (event.data.size > 0) chunksRef.current.push(event.data);
-        };
-        recorder.onstop = () => {
-          stream.getTracks().forEach((track) => track.stop());
-          if (cancelled) return;
-          const blob = new Blob(chunksRef.current, {
-            type: recorder.mimeType || "audio/webm",
-          });
-          submitRecording(blob);
-        };
+    recognition.onerror = (event) => {
+      if (cancelled) return;
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        setErrorMessage("ไม่สามารถเข้าถึงไมโครโฟนได้ กรุณาอนุญาตการใช้งานไมค์");
+        setPhase("error");
+      } else if (event.error !== "no-speech" && event.error !== "aborted") {
+        setErrorMessage("ไม่สามารถถอดเสียงได้ กรุณาลองใหม่");
+        setPhase("error");
+      }
+    };
 
-        recorder.start();
-      } catch {
-        if (!cancelled) {
-          setErrorMessage("ไม่สามารถเข้าถึงไมโครโฟนได้ กรุณาอนุญาตการใช้งานไมค์");
-          setPhase("error");
-        }
+    recognition.onend = () => {
+      if (cancelled) return;
+      const transcript = transcriptRef.current.trim();
+      if (!transcript) {
+        setErrorMessage("ฟังไม่ชัดเจน ลองร้องหรือฮัมให้ชัดและยาวขึ้นอีกนิด");
+        setPhase("error");
+        return;
+      }
+      setQueryDraft(transcript);
+      setResults([]);
+      setHasSearched(false);
+      setPhase("confirm");
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      if (!cancelled) {
+        setErrorMessage("ไม่สามารถเข้าถึงไมโครโฟนได้ กรุณาอนุญาตการใช้งานไมค์");
+        setPhase("error");
       }
     }
-
-    start();
 
     return () => {
       cancelled = true;
-      if (recorderRef.current?.state === "recording") {
-        recorderRef.current.stop();
-      }
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      recognitionRef.current?.abort();
     };
   }, [attempt]);
 
@@ -136,11 +138,9 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
     if (!q) return;
 
     setIsSearching(true);
+    setPlayingVideoId(null);
     try {
-      const clientId = getClientId();
-      const response = await fetch(
-        `/api/search/text?q=${encodeURIComponent(q)}&clientId=${encodeURIComponent(clientId)}`
-      );
+      const response = await fetch(`/api/search/youtube?q=${encodeURIComponent(q)}`);
       const data = await response.json();
       if (response.ok) {
         setResults(data.results ?? []);
@@ -154,8 +154,9 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
   }
 
   function handleStop() {
-    if (recorderRef.current?.state === "recording") {
-      recorderRef.current.stop();
+    if (recognitionRef.current) {
+      setPhase("processing");
+      recognitionRef.current.stop();
     }
   }
 
@@ -265,29 +266,67 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
           {hasSearched &&
             (results.length > 0 ? (
               <ul className="mx-auto flex w-full max-w-md flex-col gap-3">
-                {results.map((song) => (
+                {results.map((video) => (
                   <li
-                    key={song.id}
-                    className="rounded-2xl bg-white/15 px-5 py-4 backdrop-blur-sm"
+                    key={video.id}
+                    className="overflow-hidden rounded-2xl bg-white/15 backdrop-blur-sm"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-base font-semibold text-white">
-                        {song.title}
-                      </p>
-                    </div>
-                    <p className="truncate text-sm text-white/70">
-                      {song.artist}
-                    </p>
-                    <div className="mt-3 flex gap-2">
-                      <a
-                        href={song.youtubeSearchUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-full bg-red-500/80 px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-red-500"
+                    {playingVideoId === video.videoId ? (
+                      <div className="p-3">
+                        <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
+                          <iframe
+                            src={`https://www.youtube.com/embed/${video.videoId}?autoplay=1`}
+                            title={video.title}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                            className="h-full w-full"
+                          />
+                        </div>
+                        <div className="mt-2 flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-white">
+                              {video.title}
+                            </p>
+                            <p className="truncate text-xs text-white/70">
+                              {video.channelTitle}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="ปิดวิดีโอ"
+                            onClick={() => setPlayingVideoId(null)}
+                            className="shrink-0 rounded-full bg-white/20 p-1.5 text-white transition-colors duration-150 hover:bg-white/30"
+                          >
+                            <CloseIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPlayingVideoId(video.videoId)}
+                        className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-white/10"
                       >
-                        YouTube
-                      </a>
-                    </div>
+                        <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg bg-white/20">
+                          {video.thumbnailUrl && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={video.thumbnailUrl}
+                              alt=""
+                              className="h-full w-full object-cover transition-transform duration-150 group-hover:scale-105"
+                            />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-white">
+                            {video.title}
+                          </p>
+                          <p className="truncate text-xs text-white/70">
+                            {video.channelTitle}
+                          </p>
+                        </div>
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
