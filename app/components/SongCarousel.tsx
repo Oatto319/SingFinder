@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import { ShareIcon, SoundWaveIcon } from "./icons";
 
 type FeaturedSong = {
@@ -8,14 +9,16 @@ type FeaturedSong = {
   artist: string;
   plays: string;
   gradient: string;
+  cover?: string;
 };
 
 const FEATURED_SONGS: FeaturedSong[] = [
   {
-    title: "ฝนที่เธอไม่เคยเห็น",
-    artist: "คลื่นใจ, พลอยฟ้า",
+    title: "ดาว",
+    artist: "PAUSE",
     plays: "139,822",
     gradient: "from-sky-200 via-cyan-100 to-blue-50",
+    cover: "/img/star.jpg",
   },
   {
     title: "ทางที่เราไม่ได้เดิน",
@@ -43,78 +46,129 @@ const FEATURED_SONGS: FeaturedSong[] = [
   },
 ];
 
+const AUTO_SLIDE_MS = 4000;
+const SLOT_OFFSET_PX = 320;
+
+function getShortestOffset(index: number, activeIndex: number, total: number) {
+  let diff = index - activeIndex;
+  if (diff > total / 2) diff -= total;
+  if (diff < -total / 2) diff += total;
+  return diff;
+}
+
+type SongCardProps = {
+  song: FeaturedSong;
+  offset: number;
+  onSelect: () => void;
+};
+
+function SongCard({ song, offset, onSelect }: SongCardProps) {
+  const isActive = offset === 0;
+  const isVisible = Math.abs(offset) <= 1;
+
+  return (
+    <div
+      role={isActive ? undefined : "button"}
+      tabIndex={isActive ? undefined : isVisible ? 0 : -1}
+      aria-hidden={!isVisible}
+      aria-current={isActive}
+      aria-label={
+        isActive ? `กำลังแสดงเพลง ${song.title}` : `ไปที่เพลง ${song.title}`
+      }
+      onClick={isActive ? undefined : onSelect}
+      onKeyDown={
+        isActive
+          ? undefined
+          : (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onSelect();
+              }
+            }
+      }
+      style={{
+        transform: `translateX(-50%) translateX(${offset * SLOT_OFFSET_PX}px) translateY(${isActive ? 0 : 64}px) scale(${isActive ? 1 : 0.72}) rotate(${
+          isActive ? 0 : offset < 0 ? -8 : 8
+        }deg)`,
+        opacity: isVisible ? (isActive ? 1 : 0.55) : 0,
+        zIndex: 20 - Math.abs(offset),
+      }}
+      className={`absolute left-1/2 top-0 w-72 flex-col overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${song.gradient} transition-[transform,opacity,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-80 ${
+        isActive
+          ? "flex shadow-2xl md:w-[420px] 2xl:w-[480px]"
+          : "hidden cursor-pointer shadow-none hover:opacity-80 2xl:flex"
+      }`}
+    >
+      <div className="relative aspect-square w-full">
+        {song.cover ? (
+          <Image
+            src={song.cover}
+            alt={`ปกเพลง ${song.title}`}
+            fill
+            sizes="(min-width: 1536px) 480px, (min-width: 768px) 420px, 320px"
+            className="object-cover"
+            priority={isActive}
+          />
+        ) : (
+          <div className="flex h-full items-end justify-end p-6">
+            <SoundWaveIcon className="h-14 w-14 text-slate-900/20" />
+          </div>
+        )}
+      </div>
+      <div className="bg-slate-900/70 px-5 py-4 text-left backdrop-blur-sm">
+        <p className="truncate text-lg font-semibold text-white">
+          {song.title}
+        </p>
+        <p className="truncate text-sm text-white/60">{song.artist}</p>
+        {isActive && (
+          <div className="mt-3 flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-sm text-white/50">
+              <SoundWaveIcon className="h-4 w-4" />
+              {song.plays}
+            </span>
+            <button
+              type="button"
+              aria-label="แชร์เพลงนี้"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-90"
+            >
+              <ShareIcon className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function SongCarousel() {
   const [activeIndex, setActiveIndex] = useState(0);
-  const active = FEATURED_SONGS[activeIndex];
+  const total = FEATURED_SONGS.length;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setActiveIndex((current) => (current + 1) % total);
+    }, AUTO_SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [activeIndex, total]);
 
   return (
     <div className="flex w-full flex-col items-center gap-8">
-      <div className="relative flex w-full items-center justify-center gap-4 py-6 sm:gap-6">
-        <div
-          aria-hidden
-          className="hidden w-52 shrink-0 -rotate-6 flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 opacity-60 shadow-xl backdrop-blur-sm [transform:perspective(900px)_rotateY(18deg)] 2xl:flex"
-        >
-          <div className="grid grid-cols-2 gap-2">
-            <div className="aspect-square rounded-lg bg-gradient-to-br from-fuchsia-300 to-purple-200" />
-            <div className="aspect-square rounded-lg bg-gradient-to-br from-amber-200 to-orange-300" />
-            <div className="aspect-square rounded-lg bg-gradient-to-br from-cyan-200 to-blue-300" />
-            <div className="aspect-square rounded-lg bg-gradient-to-br from-emerald-200 to-teal-300" />
-          </div>
-          <p className="text-sm font-semibold text-white">ค้นพบเพิ่มเติม</p>
-          <p className="text-xs leading-snug text-white/60">
-            เพลงและศิลปินที่กำลังมาแรงทั่วโลกสัปดาห์นี้
-          </p>
-        </div>
+      <div className="text-center">
+        <p className="text-2xl font-bold text-white sm:text-3xl">
+          กำลังมาแรง
+        </p>
+        <p className="text-base text-white/60">เพลงใหม่ที่มาแรงเร็ว</p>
+      </div>
 
-        <div className="flex w-full max-w-sm shrink-0 flex-col gap-4 sm:w-96">
-          <div className="text-left">
-            <p className="text-2xl font-bold text-white sm:text-3xl">
-              กำลังมาแรง
-            </p>
-            <p className="text-base text-white/60">เพลงใหม่ที่มาแรงเร็ว</p>
-          </div>
-          <div
-            key={active.title}
-            className={`animate-scale-in overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${active.gradient} shadow-2xl transition-transform duration-300 hover:-translate-y-1 hover:shadow-cyan-500/20`}
-          >
-            <div className="flex aspect-square items-end justify-end p-6">
-              <SoundWaveIcon className="h-14 w-14 text-slate-900/20" />
-            </div>
-            <div className="bg-slate-900/70 px-5 py-4 backdrop-blur-sm">
-              <p className="truncate text-lg font-semibold text-white">
-                {active.title}
-              </p>
-              <p className="truncate text-sm text-white/60">
-                {active.artist}
-              </p>
-              <div className="mt-3 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-sm text-white/50">
-                  <SoundWaveIcon className="h-4 w-4" />
-                  {active.plays}
-                </span>
-                <button
-                  type="button"
-                  aria-label="แชร์เพลงนี้"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-all duration-150 hover:scale-110 hover:bg-white/20 active:scale-90"
-                >
-                  <ShareIcon className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div
-          aria-hidden
-          className="hidden w-52 shrink-0 rotate-6 flex-col gap-3 rounded-2xl border border-white/10 bg-gradient-to-br from-amber-300 to-yellow-200 p-4 opacity-50 shadow-xl [transform:perspective(900px)_rotateY(-18deg)] 2xl:flex"
-        >
-          <p className="text-sm font-semibold text-slate-900/70">
-            ย้อนความหลัง
-          </p>
-          <p className="text-xs leading-snug text-slate-900/50">
-            เพลงเก่าที่กลับมาฮิตอีกครั้ง
-          </p>
-        </div>
+      <div className="relative h-[420px] w-full sm:h-[460px] md:h-[600px] lg:w-[420px] 2xl:w-[1020px] 2xl:h-[660px]">
+        {FEATURED_SONGS.map((song, index) => (
+          <SongCard
+            key={song.title}
+            song={song}
+            offset={getShortestOffset(index, activeIndex, total)}
+            onSelect={() => setActiveIndex(index)}
+          />
+        ))}
       </div>
 
       <div className="flex items-center gap-2">

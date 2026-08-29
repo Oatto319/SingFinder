@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 type IconProps = {
   className?: string;
 };
@@ -5,21 +7,15 @@ type IconProps = {
 export function LogoMark({ className = "h-8 w-8" }: IconProps) {
   return (
     <div
-      className={`flex items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 ${className}`}
+      className={`relative overflow-hidden rounded-full ring-1 ring-white/20 ${className}`}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="white"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="h-1/2 w-1/2"
-      >
-        <path d="M9 18V5l10-2v13" />
-        <circle cx="6" cy="18" r="3" />
-        <circle cx="16" cy="16" r="3" />
-      </svg>
+      <Image
+        src="/img/singer.png"
+        alt="SingFinder"
+        fill
+        sizes="40px"
+        className="object-cover"
+      />
     </div>
   );
 }
