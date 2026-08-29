@@ -33,3 +33,16 @@ type LyricLine {
   lineNo Int
   text   String
 }
+
+model SearchHistory {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  clientId      String
+  transcript    String?
+  matchedTitle  String?
+  matchedArtist String?
+  matchSource   String?
+  score         Float?
+  createdAt     DateTime @default(now())
+
+  @@index([clientId, createdAt])
+}

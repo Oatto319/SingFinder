@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s --max-time 60 \"http://localhost:3000/api/search/sing\" -F \"audio=@C:\\\\Users\\\\wimol\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--myapp-SingFinder\\\\f360f5fa-9e21-4c4a-b834-457dccea6632\\\\scratchpad\\\\test-sing.wav;type=audio/wav\")",
+      "WebFetch(domain:www.shazam.com)",
+      "Bash(curl -s --max-time 60 \"http://localhost:3000/api/search/recognize\" -F \"audio=@C:\\\\Users\\\\wimol\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\d--myapp-SingFinder\\\\f360f5fa-9e21-4c4a-b834-457dccea6632\\\\scratchpad\\\\test-sing.wav;type=audio/wav\")"
+    ]
+  }
+}
