@@ -7,7 +7,7 @@ import { SearchDropdown } from "./components/SearchDropdown";
 import { ListeningScreen } from "./components/ListeningScreen";
 import { CloseIcon, MicIcon } from "./components/icons";
 
-const DEFAULT_ACCENT: [number, number, number] = [56, 189, 248];
+const DEFAULT_ACCENT: [number, number, number] = [29, 165, 46];
 
 export default function Home() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -22,7 +22,7 @@ export default function Home() {
   return (
     <div className="relative flex min-h-screen flex-1 flex-col overflow-hidden bg-[#0a1a2f]">
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,rgba(var(--bg-accent-r),var(--bg-accent-g),var(--bg-accent-b),0.28),transparent_55%),radial-gradient(circle_at_85%_60%,rgba(45,212,191,0.2),transparent_50%),linear-gradient(135deg,#0a1a2f,#13293f_45%,#1c3a52)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,rgba(var(--bg-accent-r),var(--bg-accent-g),var(--bg-accent-b),0.55),transparent_62%),radial-gradient(circle_at_85%_65%,rgba(var(--bg-accent-r),var(--bg-accent-g),var(--bg-accent-b),0.35),transparent_55%),linear-gradient(135deg,#0a1a2f,#13293f_45%,#1c3a52)]"
         style={
           {
             transitionProperty: "--bg-accent-r, --bg-accent-g, --bg-accent-b",
