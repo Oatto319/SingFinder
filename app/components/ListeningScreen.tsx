@@ -2,17 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon, MicIcon } from "./icons";
+import { VideoResults, type VideoResult } from "./VideoResults";
 
 type ListeningScreenProps = {
   onCancel: () => void;
-};
-
-type VideoResult = {
-  id: string;
-  videoId: string;
-  title: string;
-  channelTitle: string;
-  thumbnailUrl: string;
 };
 
 type Phase = "recording" | "processing" | "confirm" | "error";
@@ -59,7 +52,6 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
   const [results, setResults] = useState<VideoResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
-  const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const transcriptRef = useRef("");
@@ -116,6 +108,7 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
       setResults([]);
       setHasSearched(false);
       setPhase("confirm");
+      handleSearch(transcript);
     };
 
     try {
@@ -133,12 +126,11 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
     };
   }, [attempt]);
 
-  async function handleSearch() {
-    const q = queryDraft.trim();
+  async function handleSearch(termOverride?: string) {
+    const q = (termOverride ?? queryDraft).trim();
     if (!q) return;
 
     setIsSearching(true);
-    setPlayingVideoId(null);
     try {
       const response = await fetch(`/api/search/youtube?q=${encodeURIComponent(q)}`);
       const data = await response.json();
@@ -235,7 +227,7 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
             ได้ยินว่า &mdash; ตรวจสอบหรือแก้ไขก่อนค้นหา
           </p>
 
-          <div className="mx-auto flex w-full max-w-md items-center gap-2">
+          <div className="mx-auto flex w-full max-w-md items-center gap-3 rounded-full border border-white/15 bg-slate-900/50 px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-sm">
             <input
               type="text"
               autoFocus
@@ -245,13 +237,13 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
                 if (event.key === "Enter") handleSearch();
               }}
               placeholder="แก้คำที่ฟังผิดได้ที่นี่..."
-              className="w-full rounded-full border border-white/40 bg-white/15 px-4 py-2.5 text-sm text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/60"
+              className="w-full bg-transparent text-base text-white placeholder:text-white/40 focus:outline-none"
             />
             <button
               type="button"
-              onClick={handleSearch}
+              onClick={() => handleSearch()}
               disabled={isSearching || !queryDraft.trim()}
-              className="shrink-0 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-blue-600 transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-50"
+              className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-bold text-blue-600 transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-50"
             >
               {isSearching ? "..." : "ค้นหา"}
             </button>
@@ -259,71 +251,9 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
 
           {hasSearched &&
             (results.length > 0 ? (
-              <ul className="mx-auto flex w-full max-w-md flex-col gap-3">
-                {results.map((video) => (
-                  <li
-                    key={video.id}
-                    className="overflow-hidden rounded-2xl bg-white/15 backdrop-blur-sm"
-                  >
-                    {playingVideoId === video.videoId ? (
-                      <div className="p-3">
-                        <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
-                          <iframe
-                            src={`https://www.youtube.com/embed/${video.videoId}?autoplay=1`}
-                            title={video.title}
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                            allowFullScreen
-                            className="h-full w-full"
-                          />
-                        </div>
-                        <div className="mt-2 flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-white">
-                              {video.title}
-                            </p>
-                            <p className="truncate text-xs text-white/70">
-                              {video.channelTitle}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            aria-label="ปิดวิดีโอ"
-                            onClick={() => setPlayingVideoId(null)}
-                            className="shrink-0 rounded-full bg-white/20 p-1.5 text-white transition-colors duration-150 hover:bg-white/30"
-                          >
-                            <CloseIcon className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setPlayingVideoId(video.videoId)}
-                        className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-white/10"
-                      >
-                        <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg bg-white/20">
-                          {video.thumbnailUrl && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={video.thumbnailUrl}
-                              alt=""
-                              className="h-full w-full object-cover transition-transform duration-150 group-hover:scale-105"
-                            />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-white">
-                            {video.title}
-                          </p>
-                          <p className="truncate text-xs text-white/70">
-                            {video.channelTitle}
-                          </p>
-                        </div>
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <div className="mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-slate-900/50 shadow-2xl shadow-black/40 backdrop-blur-sm">
+                <VideoResults videos={results} />
+              </div>
             ) : (
               <p className="mt-8 text-center text-base text-white/80">
                 ไม่พบเพลงที่ตรงกับที่ได้ยิน ลองแก้คำแล้วค้นหาใหม่ดูนะ
