@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+@property --bg-accent-r {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 56;
+}
+
+@property --bg-accent-g {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 189;
+}
+
+@property --bg-accent-b {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 248;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;

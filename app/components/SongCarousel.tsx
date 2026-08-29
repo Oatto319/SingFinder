@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { ShareIcon, SoundWaveIcon } from "./icons";
 
-type FeaturedSong = {
+export type FeaturedSong = {
   title: string;
   artist: string;
   plays: string;
   gradient: string;
+  accent: [number, number, number];
   cover?: string;
 };
 
@@ -18,6 +19,7 @@ const FEATURED_SONGS: FeaturedSong[] = [
     artist: "PAUSE",
     plays: "139,822",
     gradient: "from-sky-200 via-cyan-100 to-blue-50",
+    accent: [56, 189, 248],
     cover: "/img/star.jpg",
   },
   {
@@ -25,6 +27,7 @@ const FEATURED_SONGS: FeaturedSong[] = [
     artist: "Kendrick Lamar",
     plays: "98,210",
     gradient: "from-rose-200 via-pink-100 to-amber-50",
+    accent: [251, 113, 133],
     cover: "/img/not.jpg",
   },
   {
@@ -32,6 +35,7 @@ const FEATURED_SONGS: FeaturedSong[] = [
     artist: "SOYBAD",
     plays: "76,504",
     gradient: "from-violet-200 via-indigo-100 to-slate-50",
+    accent: [167, 139, 250],
     cover: "/img/soy.jpg",
   },
   {
@@ -39,6 +43,7 @@ const FEATURED_SONGS: FeaturedSong[] = [
     artist: "Kendrick Lamar",
     plays: "64,930",
     gradient: "from-emerald-200 via-teal-100 to-cyan-50",
+    accent: [52, 211, 153],
     cover: "/img/all.jpg",
   },
   {
@@ -46,6 +51,7 @@ const FEATURED_SONGS: FeaturedSong[] = [
     artist: "SARAN",
     plays: "51,118",
     gradient: "from-orange-200 via-amber-100 to-yellow-50",
+    accent: [251, 146, 60],
     cover: "/img/saran.jpg",
   },
 ];
@@ -144,7 +150,11 @@ function SongCard({ song, offset, onSelect }: SongCardProps) {
   );
 }
 
-export function SongCarousel() {
+type SongCarouselProps = {
+  onActiveSongChange?: (song: FeaturedSong) => void;
+};
+
+export function SongCarousel({ onActiveSongChange }: SongCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const total = FEATURED_SONGS.length;
 
@@ -154,6 +164,10 @@ export function SongCarousel() {
     }, AUTO_SLIDE_MS);
     return () => clearTimeout(timer);
   }, [activeIndex, total]);
+
+  useEffect(() => {
+    onActiveSongChange?.(FEATURED_SONGS[activeIndex]);
+  }, [activeIndex, onActiveSongChange]);
 
   return (
     <div className="flex w-full flex-col items-center gap-8">
