@@ -14,20 +14,29 @@ type SingResult = {
   artist: string;
   coverUrl: string | null;
   url: string;
+  youtubeSearchUrl: string;
 };
 
-type Transcript = { language: "thai" | "english"; text: string };
+type Phase = "recording" | "processing" | "confirm" | "error";
 
-type Phase = "recording" | "processing" | "results" | "error";
+function getClientId(): string {
+  const KEY = "singfinder-client-id";
+  let id = localStorage.getItem(KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(KEY, id);
+  }
+  return id;
+}
 
 export function ListeningScreen({ onCancel }: ListeningScreenProps) {
   const [phase, setPhase] = useState<Phase>("recording");
   const [attempt, setAttempt] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
-  const [transcripts, setTranscripts] = useState<Transcript[]>([]);
-  const [results, setResults] = useState<SingResult[]>([]);
   const [queryDraft, setQueryDraft] = useState("");
-  const [isResearching, setIsResearching] = useState(false);
+  const [results, setResults] = useState<SingResult[]>([]);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
 
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -43,7 +52,7 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
         const extension = blob.type.includes("wav") ? "wav" : "webm";
         formData.append("audio", blob, `recording.${extension}`);
 
-        const response = await fetch("/api/search/recognize", {
+        const response = await fetch("/api/transcribe", {
           method: "POST",
           body: formData,
         });
@@ -61,11 +70,10 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
           return;
         }
 
-        const receivedTranscripts: Transcript[] = data.transcripts ?? [];
-        setTranscripts(receivedTranscripts);
-        setQueryDraft(receivedTranscripts[0]?.text ?? "");
-        setResults(data.results ?? []);
-        setPhase("results");
+        setQueryDraft(data.transcript ?? "");
+        setResults([]);
+        setHasSearched(false);
+        setPhase("confirm");
       } catch {
         if (!cancelled) {
           setErrorMessage("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่");
@@ -125,23 +133,25 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
     };
   }, [attempt]);
 
-  async function handleTextSearch() {
+  async function handleSearch() {
     const q = queryDraft.trim();
     if (!q) return;
 
-    setIsResearching(true);
+    setIsSearching(true);
     try {
+      const clientId = getClientId();
       const response = await fetch(
-        `/api/search/text?q=${encodeURIComponent(q)}`
+        `/api/search/text?q=${encodeURIComponent(q)}&clientId=${encodeURIComponent(clientId)}`
       );
       const data = await response.json();
       if (response.ok) {
         setResults(data.results ?? []);
       }
     } catch {
-      // keep showing the previous results if the re-search fails
+      // keep showing the previous results if the search fails
     } finally {
-      setIsResearching(false);
+      setHasSearched(true);
+      setIsSearching(false);
     }
   }
 
@@ -153,8 +163,8 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
 
   function handleRetry() {
     setResults([]);
-    setTranscripts([]);
     setQueryDraft("");
+    setHasSearched(false);
     setErrorMessage("");
     setPhase("recording");
     setAttempt((value) => value + 1);
@@ -187,7 +197,7 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
             type="button"
             onClick={handleStop}
             disabled={phase !== "recording"}
-            aria-label="หยุดและค้นหา"
+            aria-label="หยุดและถอดเสียง"
             className="relative flex h-52 w-52 items-center justify-center sm:h-64 sm:w-64"
           >
             {phase === "recording" && (
@@ -204,7 +214,7 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
 
           <div className="text-center">
             <p className="text-2xl font-bold text-white sm:text-3xl">
-              {phase === "recording" ? "กำลังฟัง" : "กำลังค้นหา..."}
+              {phase === "recording" ? "กำลังฟัง" : "กำลังถอดเสียง..."}
             </p>
             <p className="mt-1 text-sm text-white/80 sm:text-base">
               {phase === "recording"
@@ -226,75 +236,81 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
         </div>
       )}
 
-      {phase === "results" && (
+      {phase === "confirm" && (
         <div className="flex flex-1 animate-scale-in flex-col gap-4 overflow-y-auto py-4">
-          {transcripts.length > 0 && (
-            <div className="flex flex-col items-center gap-1 text-center text-sm text-white/80">
-              {transcripts.map((entry) => (
-                <p key={entry.language}>
-                  {entry.language === "thai" ? "ไทย" : "English"}: &ldquo;
-                  {entry.text}&rdquo;
-                </p>
-              ))}
-            </div>
-          )}
+          <p className="text-center text-sm text-white/80">
+            ได้ยินว่า &mdash; ตรวจสอบหรือแก้ไขก่อนค้นหา
+          </p>
 
-          {transcripts.length > 0 && (
-            <div className="mx-auto flex w-full max-w-md items-center gap-2">
-              <input
-                type="text"
-                value={queryDraft}
-                onChange={(event) => setQueryDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") handleTextSearch();
-                }}
-                placeholder="แก้คำที่ฟังผิดแล้วค้นหาใหม่..."
-                className="w-full rounded-full border border-white/40 bg-white/15 px-4 py-2.5 text-sm text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/60"
-              />
-              <button
-                type="button"
-                onClick={handleTextSearch}
-                disabled={isResearching || !queryDraft.trim()}
-                className="shrink-0 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-blue-600 transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-50"
-              >
-                {isResearching ? "..." : "ค้นหา"}
-              </button>
-            </div>
-          )}
+          <div className="mx-auto flex w-full max-w-md items-center gap-2">
+            <input
+              type="text"
+              autoFocus
+              value={queryDraft}
+              onChange={(event) => setQueryDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") handleSearch();
+              }}
+              placeholder="แก้คำที่ฟังผิดได้ที่นี่..."
+              className="w-full rounded-full border border-white/40 bg-white/15 px-4 py-2.5 text-sm text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/60"
+            />
+            <button
+              type="button"
+              onClick={handleSearch}
+              disabled={isSearching || !queryDraft.trim()}
+              className="shrink-0 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-blue-600 transition-transform duration-150 hover:scale-105 active:scale-95 disabled:opacity-50"
+            >
+              {isSearching ? "..." : "ค้นหา"}
+            </button>
+          </div>
 
-          {results.length > 0 ? (
-            <ul className="mx-auto flex w-full max-w-md flex-col gap-3">
-              {results.map((song) => (
-                <li
-                  key={song.id}
-                  className="rounded-2xl bg-white/15 px-5 py-4 backdrop-blur-sm"
-                >
-                  <a href={song.url} target="_blank" rel="noreferrer">
+          {hasSearched &&
+            (results.length > 0 ? (
+              <ul className="mx-auto flex w-full max-w-md flex-col gap-3">
+                {results.map((song) => (
+                  <li
+                    key={song.id}
+                    className="rounded-2xl bg-white/15 px-5 py-4 backdrop-blur-sm"
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-base font-semibold text-white">
                         {song.title}
                       </p>
-                      <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white/80">
-                        Genius
-                      </span>
                     </div>
                     <p className="truncate text-sm text-white/70">
                       {song.artist}
                     </p>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-8 text-center text-base text-white/80">
-              ไม่พบเพลงที่ตรงกับที่ได้ยิน ลองร้องท่อนอื่นดูนะ
-            </p>
-          )}
+                    <div className="mt-3 flex gap-2">
+                      <a
+                        href={song.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-white/30"
+                      >
+                        Genius
+                      </a>
+                      <a
+                        href={song.youtubeSearchUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-full bg-red-500/80 px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-red-500"
+                      >
+                        YouTube
+                      </a>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-8 text-center text-base text-white/80">
+                ไม่พบเพลงที่ตรงกับที่ได้ยิน ลองแก้คำแล้วค้นหาใหม่ดูนะ
+              </p>
+            ))}
         </div>
       )}
 
       <div className="flex items-center justify-center gap-3 pt-4">
-        {phase === "results" || phase === "error" ? (
+        {phase === "confirm" || phase === "error" ? (
           <button
             type="button"
             onClick={handleRetry}

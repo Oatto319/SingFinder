@@ -1,46 +1,44 @@
-import { pipeline } from "@huggingface/transformers";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
 
-const MODEL_ID = "Xenova/whisper-base";
+const TRANSCRIBE_PROMPT =
+  "Transcribe the spoken or sung words in this audio verbatim, in their original language (Thai or English). " +
+  "Output only the transcription text, with no extra commentary, labels, or quotation marks. " +
+  "If there are no discernible words (e.g. wordless humming or silence), output nothing.";
 
-let transcriberPromise: ReturnType<typeof pipeline<"automatic-speech-recognition">> | null = null;
-
-function getTranscriber() {
-  if (!transcriberPromise) {
-    transcriberPromise = pipeline("automatic-speech-recognition", MODEL_ID);
-  }
-  return transcriberPromise;
-}
-
-/** Transcribes mono 16kHz PCM samples to text in a specific language. */
-export async function transcribe(
-  samples: Float32Array,
-  language: string
-): Promise<string> {
-  const transcriber = await getTranscriber();
-  const output = await transcriber(samples, { task: "transcribe", language });
-  const result = Array.isArray(output) ? output[0] : output;
-  return result.text.trim();
-}
-
-export type LanguageTranscript = { language: "thai" | "english"; text: string };
-
-/**
- * transformers.js doesn't implement Whisper's language auto-detection yet
- * (it silently falls back to English for anything unspecified), so instead
- * we transcribe once per supported language and let callers use whichever
- * transcript actually finds a match. Runs sequentially — concurrent calls
- * into the same underlying inference session aren't guaranteed safe.
- */
-export async function transcribeMultilingual(
-  samples: Float32Array
-): Promise<LanguageTranscript[]> {
-  const languages: LanguageTranscript["language"][] = ["thai", "english"];
-  const results: LanguageTranscript[] = [];
-
-  for (const language of languages) {
-    const text = await transcribe(samples, language);
-    if (text) results.push({ language, text });
+/** Transcribes a WAV audio buffer to text using the Gemini API. */
+export async function transcribe(wav: Buffer): Promise<string> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is not configured");
   }
 
-  return results;
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: TRANSCRIBE_PROMPT },
+              { inline_data: { mime_type: "audio/wav", data: wav.toString("base64") } },
+            ],
+          },
+        ],
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Gemini transcription failed (${response.status}): ${body}`);
+  }
+
+  const data = await response.json();
+  const text: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return text?.trim() ?? "";
 }

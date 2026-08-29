@@ -4,6 +4,7 @@ export type GeniusResult = {
   artist: string;
   coverUrl: string | null;
   url: string;
+  youtubeSearchUrl: string;
 };
 
 type GeniusSearchResponse = {
@@ -40,11 +41,17 @@ export async function searchGenius(query: string): Promise<GeniusResult[]> {
   return hits
     .map((hit) => hit.result)
     .filter((result): result is NonNullable<typeof result> => Boolean(result))
-    .map((result) => ({
-      id: String(result.id),
-      title: result.title,
-      artist: result.primary_artist?.name ?? "",
-      coverUrl: result.song_art_image_thumbnail_url ?? null,
-      url: result.url,
-    }));
+    .map((result) => {
+      const artist = result.primary_artist?.name ?? "";
+      return {
+        id: String(result.id),
+        title: result.title,
+        artist,
+        coverUrl: result.song_art_image_thumbnail_url ?? null,
+        url: result.url,
+        youtubeSearchUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(
+          `${result.title} ${artist}`.trim()
+        )}`,
+      };
+    });
 }
