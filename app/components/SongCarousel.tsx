@@ -57,7 +57,6 @@ const FEATURED_SONGS: FeaturedSong[] = [
 ];
 
 const AUTO_SLIDE_MS = 4000;
-const SLOT_OFFSET_PX = 320;
 
 function getShortestOffset(index: number, activeIndex: number, total: number) {
   let diff = index - activeIndex;
@@ -97,16 +96,16 @@ function SongCard({ song, offset, onSelect }: SongCardProps) {
             }
       }
       style={{
-        transform: `translateX(-50%) translateX(${offset * SLOT_OFFSET_PX}px) translateY(${isActive ? 0 : 64}px) scale(${isActive ? 1 : 0.72}) rotate(${
+        transform: `translateX(-50%) translateX(calc(var(--slot-offset) * ${offset})) translateY(${isActive ? 0 : 64}px) scale(${isActive ? 1 : 0.72}) rotate(${
           isActive ? 0 : offset < 0 ? -8 : 8
         }deg)`,
         opacity: isVisible ? (isActive ? 1 : 0.55) : 0,
         zIndex: 20 - Math.abs(offset),
       }}
-      className={`absolute left-1/2 top-0 w-72 flex-col overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${song.gradient} transition-[transform,opacity,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-80 ${
+      className={`absolute left-1/2 top-0 flex w-72 flex-col overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br ${song.gradient} transition-[transform,opacity,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-80 ${
         isActive
-          ? "flex shadow-2xl md:w-[420px] 2xl:w-[480px]"
-          : "hidden cursor-pointer shadow-none hover:opacity-80 2xl:flex"
+          ? "shadow-2xl md:w-[420px] 2xl:w-[480px]"
+          : "cursor-pointer shadow-none hover:opacity-80"
       }`}
     >
       <div className="relative aspect-square w-full">
@@ -178,7 +177,7 @@ export function SongCarousel({ onActiveSongChange }: SongCarouselProps) {
         <p className="text-base text-white/60">เพลงใหม่ที่มาแรงเร็ว</p>
       </div>
 
-      <div className="relative h-[420px] w-full sm:h-[460px] md:h-[600px] lg:w-[420px] 2xl:w-[1020px] 2xl:h-[660px]">
+      <div className="relative h-[420px] w-full [--slot-offset:150px] sm:h-[460px] sm:[--slot-offset:190px] md:h-[600px] md:[--slot-offset:260px] lg:w-[420px] lg:[--slot-offset:300px] 2xl:w-[1020px] 2xl:h-[660px] 2xl:[--slot-offset:320px]">
         {FEATURED_SONGS.map((song, index) => (
           <SongCard
             key={song.title}
