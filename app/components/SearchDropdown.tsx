@@ -312,7 +312,7 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
                       setRecentQueries([]);
                       saveRecentQueries([]);
                     }}
-                    className="text-xs font-semibold text-cyan-300 transition-transform duration-150 hover:underline active:scale-95"
+                    className="text-xs font-semibold text-white transition-transform duration-150 hover:underline active:scale-95"
                   >
                     ล้าง
                   </button>

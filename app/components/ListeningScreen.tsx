@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CloseIcon, LogoMark, MicIcon } from "./icons";
+import { CloseIcon, MicIcon } from "./icons";
 
 type ListeningScreenProps = {
   onCancel: () => void;
@@ -170,14 +170,8 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex animate-fade-in flex-col overflow-hidden bg-gradient-to-b from-sky-300 via-blue-500 to-blue-600 px-6 py-8 sm:py-12">
-      <div className="flex w-full items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5">
-          <LogoMark className="h-9 w-9" />
-          <span className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
-            SINGFINDER
-          </span>
-        </div>
+    <div className="fixed inset-0 z-[60] flex animate-fade-in flex-col overflow-hidden bg-slate-900/50 px-6 py-8 backdrop-blur-sm sm:py-12">
+      <div className="flex w-full items-center justify-end gap-2.5">
         {phase !== "recording" && (
           <button
             type="button"
