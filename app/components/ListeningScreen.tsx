@@ -8,12 +8,10 @@ type ListeningScreenProps = {
 };
 
 type SingResult = {
-  source: "genius";
+  source: "gemini";
   id: string;
   title: string;
   artist: string;
-  coverUrl: string | null;
-  url: string;
   youtubeSearchUrl: string;
 };
 
@@ -281,14 +279,6 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
                       {song.artist}
                     </p>
                     <div className="mt-3 flex gap-2">
-                      <a
-                        href={song.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-white/30"
-                      >
-                        Genius
-                      </a>
                       <a
                         href={song.youtubeSearchUrl}
                         target="_blank"

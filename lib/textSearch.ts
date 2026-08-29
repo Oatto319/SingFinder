@@ -1,10 +1,14 @@
-import { searchGenius } from "@/lib/genius";
+import { identifySong } from "@/lib/identifySong";
 
 export async function searchText(query: string) {
-  const genius = await searchGenius(query).catch((err) => {
-    console.error("genius search failed:", err);
+  const candidates = await identifySong(query).catch((err) => {
+    console.error("song identification failed:", err);
     return [];
   });
 
-  return genius.map((song) => ({ source: "genius" as const, ...song }));
+  return candidates.map((song, index) => ({
+    source: "gemini" as const,
+    id: `${index}-${song.title}-${song.artist}`,
+    ...song,
+  }));
 }
