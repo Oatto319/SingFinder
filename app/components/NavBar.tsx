@@ -50,7 +50,7 @@ export function NavBar({ onSearchClick }: NavBarProps) {
               type="button"
               aria-label="ค้นหาเพลง"
               onClick={onSearchClick}
-              className="hidden h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition-all duration-150 hover:scale-110 hover:bg-white/10 active:scale-90 sm:flex"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition-all duration-150 hover:scale-110 hover:bg-white/10 active:scale-90"
             >
               <SearchIcon className="h-4 w-4" />
             </button>

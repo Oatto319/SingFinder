@@ -129,3 +129,17 @@ export function SoundWaveIcon({ className = "h-4 w-4" }: IconProps) {
     </svg>
   );
 }
+
+export function PlayingBarsIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <span className={`flex items-end justify-center gap-[3px] ${className}`}>
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="h-full w-[3px] origin-bottom animate-eq-bounce rounded-full bg-current"
+          style={{ animationDelay: `${i * 0.15}s` }}
+        />
+      ))}
+    </span>
+  );
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CloseIcon, SearchIcon } from "./icons";
+import { CloseIcon, PlayingBarsIcon, SearchIcon } from "./icons";
 
 const RECENT_KEY = "singfinder-recent-text-queries";
 const MAX_RECENT = 8;
@@ -151,11 +151,11 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
         type="button"
         aria-label="ปิดการค้นหา"
         onClick={onClose}
-        className="fixed inset-0 animate-fade-in bg-slate-950/70 backdrop-blur-sm"
+        className="fixed inset-0 animate-fade-in backdrop-blur-sm"
       />
 
       <div className="relative z-10 mx-auto w-full max-w-xl animate-slide-down px-4 pb-10 pt-24 sm:pt-28">
-        <div className="flex items-center gap-3 rounded-full border border-white/15 bg-slate-900/80 px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-xl transition-shadow duration-150 focus-within:ring-2 focus-within:ring-cyan-400/70">
+        <div className="flex items-center gap-3 rounded-full border border-white/15 bg-slate-900/50 px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-sm transition-shadow duration-150 focus-within:ring-2 focus-within:ring-cyan-400/70">
           <input
             autoFocus
             type="text"
@@ -178,7 +178,7 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
           </button>
         </div>
 
-        <div className="mt-3 overflow-hidden rounded-3xl border border-white/15 bg-slate-900/80 shadow-2xl shadow-black/40 backdrop-blur-xl">
+        <div className="mt-3 overflow-hidden rounded-3xl border border-white/15 bg-slate-900/50 shadow-2xl shadow-black/40 backdrop-blur-sm">
           {showingRecent ? (
             <>
               <div className="flex items-center justify-between px-5 py-3">
@@ -288,14 +288,17 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
                                   {video.channelTitle}
                                 </p>
                               </div>
-                              <button
-                                type="button"
-                                aria-label="ปิดวิดีโอ"
-                                onClick={() => setPlayingVideoId(null)}
-                                className="shrink-0 rounded-full bg-white/10 p-1.5 text-white/60 transition-colors duration-150 hover:bg-white/20"
-                              >
-                                <CloseIcon className="h-4 w-4" />
-                              </button>
+                              <div className="flex shrink-0 items-center gap-2">
+                                <PlayingBarsIcon className="h-4 w-4 text-cyan-400" />
+                                <button
+                                  type="button"
+                                  aria-label="ปิดวิดีโอ"
+                                  onClick={() => setPlayingVideoId(null)}
+                                  className="rounded-full bg-white/10 p-1.5 text-white/60 transition-colors duration-150 hover:bg-white/20"
+                                >
+                                  <CloseIcon className="h-4 w-4" />
+                                </button>
+                              </div>
                             </div>
                           </div>
                         ) : (
