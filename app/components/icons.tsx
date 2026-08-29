@@ -130,14 +130,21 @@ export function SoundWaveIcon({ className = "h-4 w-4" }: IconProps) {
   );
 }
 
-export function PlayingBarsIcon({ className = "h-4 w-4" }: IconProps) {
+type PlayingBarsIconProps = IconProps & { active?: boolean };
+
+export function PlayingBarsIcon({
+  className = "h-4 w-4",
+  active = true,
+}: PlayingBarsIconProps) {
   return (
     <span className={`flex items-end justify-center gap-[3px] ${className}`}>
       {[0, 1, 2].map((i) => (
         <span
           key={i}
-          className="h-full w-[3px] origin-bottom animate-eq-bounce rounded-full bg-current"
-          style={{ animationDelay: `${i * 0.15}s` }}
+          className={`h-full w-[3px] origin-bottom rounded-full bg-current ${
+            active ? "animate-eq-bounce" : ""
+          }`}
+          style={active ? { animationDelay: `${i * 0.15}s` } : { transform: "scaleY(0.35)" }}
         />
       ))}
     </span>

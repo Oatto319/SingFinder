@@ -1,10 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon, PlayingBarsIcon, SearchIcon } from "./icons";
+
+declare global {
+  interface Window {
+    YT?: {
+      Player: new (
+        elementId: string,
+        options: { events?: Record<string, (event: { data: number }) => void> },
+      ) => { destroy: () => void };
+      PlayerState: { PLAYING: number };
+    };
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
 
 const RECENT_KEY = "singfinder-recent-text-queries";
 const MAX_RECENT = 8;
+const YT_PLAYER_ELEMENT_ID = "search-youtube-player";
+const CLOSE_ANIMATION_MS = 220;
 
 function loadRecentQueries(): string[] {
   try {
@@ -68,6 +83,11 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
   const [webTab, setWebTab] = useState<TabState<WebResult>>(emptyTabState);
   const [recentQueries, setRecentQueries] = useState<string[]>([]);
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+
+  const videoItemRefs = useRef(new Map<string, HTMLLIElement>());
+  const flipPrevRects = useRef<Map<string, DOMRect> | null>(null);
 
   useEffect(() => {
     setRecentQueries(loadRecentQueries());
@@ -142,20 +162,120 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
     }
   }
 
+  function handleClose() {
+    setIsClosing(true);
+    setTimeout(onClose, CLOSE_ANIMATION_MS);
+  }
+
   const showingRecent = !query.trim();
   const current = activeTab === "video" ? videoTab : webTab;
+
+  const orderedVideoResults = useMemo(() => {
+    if (!playingVideoId) return videoTab.results;
+    const index = videoTab.results.findIndex((v) => v.videoId === playingVideoId);
+    if (index <= 0) return videoTab.results;
+    const reordered = [...videoTab.results];
+    const [playing] = reordered.splice(index, 1);
+    reordered.unshift(playing);
+    return reordered;
+  }, [videoTab.results, playingVideoId]);
+
+  function handlePlayVideo(videoId: string) {
+    const rects = new Map<string, DOMRect>();
+    videoItemRefs.current.forEach((el, id) => {
+      rects.set(id, el.getBoundingClientRect());
+    });
+    flipPrevRects.current = rects;
+    setPlayingVideoId(videoId);
+  }
+
+  // FLIP: slide list items smoothly into their new position when the
+  // playing video jumps to the top of the list.
+  useLayoutEffect(() => {
+    const prevRects = flipPrevRects.current;
+    if (!prevRects) return;
+    flipPrevRects.current = null;
+
+    videoItemRefs.current.forEach((el, id) => {
+      const prev = prevRects.get(id);
+      if (!prev) return;
+      const next = el.getBoundingClientRect();
+      const deltaY = prev.top - next.top;
+      if (Math.abs(deltaY) < 1) return;
+      el.style.transition = "none";
+      el.style.transform = `translateY(${deltaY}px)`;
+      // Force reflow so the browser registers the starting transform
+      // before we animate it back to identity.
+      void el.offsetHeight;
+      requestAnimationFrame(() => {
+        el.style.transition = "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)";
+        el.style.transform = "";
+      });
+    });
+  }, [orderedVideoResults]);
+
+  // Track the YouTube player's actual play/pause state so the equalizer
+  // icon only animates while the video is really playing.
+  useEffect(() => {
+    if (!playingVideoId) {
+      setIsVideoPlaying(false);
+      return;
+    }
+    setIsVideoPlaying(false);
+
+    let player: { destroy: () => void } | undefined;
+    let cancelled = false;
+
+    function createPlayer() {
+      if (cancelled || !window.YT) return;
+      player = new window.YT.Player(YT_PLAYER_ELEMENT_ID, {
+        events: {
+          onStateChange: (event) => {
+            setIsVideoPlaying(event.data === window.YT!.PlayerState.PLAYING);
+          },
+        },
+      });
+    }
+
+    if (window.YT?.Player) {
+      createPlayer();
+    } else {
+      if (!document.getElementById("youtube-iframe-api")) {
+        const script = document.createElement("script");
+        script.id = "youtube-iframe-api";
+        script.src = "https://www.youtube.com/iframe_api";
+        document.body.appendChild(script);
+      }
+      const previousReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        previousReady?.();
+        createPlayer();
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      player?.destroy();
+    };
+  }, [playingVideoId]);
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
       <button
         type="button"
         aria-label="ปิดการค้นหา"
-        onClick={onClose}
-        className="fixed inset-0 animate-fade-in backdrop-blur-sm"
+        onClick={handleClose}
+        className={`fixed inset-0 backdrop-blur-sm transition-opacity duration-200 ${
+          isClosing ? "opacity-0" : "animate-fade-in opacity-100"
+        }`}
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-xl animate-slide-down px-4 pb-10 pt-24 sm:pt-28">
-        <div className="flex items-center gap-3 rounded-full border border-white/15 bg-slate-900/50 px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-sm transition-shadow duration-150 focus-within:ring-2 focus-within:ring-cyan-400/70">
+      <div
+        className={`relative z-10 mx-auto w-full max-w-xl px-4 pb-10 pt-24 sm:pt-28 ${
+          isClosing ? "animate-pull-down-out" : "animate-slide-down"
+        }`}
+      >
+        <div className="flex items-center gap-3 rounded-full border border-white/15 bg-slate-900/50 px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-sm transition-shadow duration-150">
           <input
             autoFocus
             type="text"
@@ -208,9 +328,7 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
                         onClick={() => handleSearch(q)}
                         className="group flex w-full items-center gap-3 px-5 py-3 text-left transition-colors duration-150 hover:bg-white/5 active:bg-white/10"
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 shadow-sm transition-transform duration-150 group-hover:scale-105">
-                          <SearchIcon className="h-4 w-4 text-white" />
-                        </div>
+                        <SearchIcon className="h-4 w-4 shrink-0 text-white/60" />
                         <p className="min-w-0 truncate text-sm font-medium text-white">
                           {q}
                         </p>
@@ -264,15 +382,23 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
                   ค้นหาไม่สำเร็จ ระบบค้นหาไม่พร้อมใช้งานชั่วคราว ลองใหม่อีกครั้ง
                 </p>
               ) : activeTab === "video" ? (
-                videoTab.results.length > 0 ? (
+                orderedVideoResults.length > 0 ? (
                   <ul>
-                    {videoTab.results.map((video) => (
-                      <li key={video.id} className="border-t border-white/10">
+                    {orderedVideoResults.map((video) => (
+                      <li
+                        key={video.id}
+                        ref={(el) => {
+                          if (el) videoItemRefs.current.set(video.id, el);
+                          else videoItemRefs.current.delete(video.id);
+                        }}
+                        className="border-t border-white/10"
+                      >
                         {playingVideoId === video.videoId ? (
                           <div className="p-3">
                             <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
                               <iframe
-                                src={`https://www.youtube.com/embed/${video.videoId}?autoplay=1`}
+                                id={YT_PLAYER_ELEMENT_ID}
+                                src={`https://www.youtube.com/embed/${video.videoId}?autoplay=1&enablejsapi=1`}
                                 title={video.title}
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                 allowFullScreen
@@ -289,7 +415,10 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
                                 </p>
                               </div>
                               <div className="flex shrink-0 items-center gap-2">
-                                <PlayingBarsIcon className="h-4 w-4 text-cyan-400" />
+                                <PlayingBarsIcon
+                                  className="h-4 w-4 text-white"
+                                  active={isVideoPlaying}
+                                />
                                 <button
                                   type="button"
                                   aria-label="ปิดวิดีโอ"
@@ -304,7 +433,7 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setPlayingVideoId(video.videoId)}
+                            onClick={() => handlePlayVideo(video.videoId)}
                             className="group flex w-full items-center gap-3 px-5 py-3 text-left transition-colors duration-150 hover:bg-white/5 active:bg-white/10"
                           >
                             <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-800 shadow-sm">

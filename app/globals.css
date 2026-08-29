@@ -34,6 +34,7 @@
   --animate-slide-down: slide-down 0.25s ease-out both;
   --animate-breathe: breathe 2.6s ease-in-out infinite;
   --animate-eq-bounce: eq-bounce 0.9s ease-in-out infinite;
+  --animate-pull-down-out: pull-down-out 0.22s ease-in both;
 }
 
 @keyframes fade-in {
@@ -87,6 +88,17 @@
   50% {
     transform: scale(1.25);
     opacity: 0;
+  }
+}
+
+@keyframes pull-down-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(28px);
   }
 }
 
