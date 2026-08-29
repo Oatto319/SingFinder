@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { CloseIcon, MicIcon } from "./icons";
 import { VideoResults, type VideoResult } from "./VideoResults";
 
@@ -55,6 +55,14 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const transcriptRef = useRef("");
+
+  useEffect(() => {
+    const original = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = original;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -161,9 +169,32 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
     setAttempt((value) => value + 1);
   }
 
+  // Tapping empty background (not an actual button/input) closes the
+  // screen, but only once we're past active recording.
+  function handleBackgroundTap(event: MouseEvent<HTMLElement>) {
+    if (phase !== "recording" && event.target === event.currentTarget) {
+      onCancel();
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-[60] flex animate-fade-in flex-col overflow-hidden bg-slate-900/50 px-6 py-8 backdrop-blur-sm sm:py-12">
-      <div className="flex w-full items-center justify-end gap-2.5">
+    <div
+      onClick={handleBackgroundTap}
+      className="fixed inset-0 z-[60] flex animate-fade-in flex-col overflow-hidden bg-slate-900/50 px-6 pt-8 backdrop-blur-sm sm:pt-12"
+    >
+      <div
+        onClick={handleBackgroundTap}
+        className="flex w-full items-center justify-end gap-2.5"
+      >
+        {phase === "confirm" && (
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="rounded-full bg-white/15 px-4 py-2 text-xs font-bold text-white transition-all duration-150 hover:bg-white/25 active:scale-95 sm:text-sm"
+          >
+            ลองอีกครั้ง
+          </button>
+        )}
         {phase !== "recording" && (
           <button
             type="button"
@@ -177,7 +208,10 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
       </div>
 
       {(phase === "recording" || phase === "processing") && (
-        <div className="flex flex-1 animate-scale-in flex-col items-center justify-center gap-6">
+        <div
+          onClick={handleBackgroundTap}
+          className="flex flex-1 animate-scale-in flex-col items-center justify-center gap-6"
+        >
           <button
             type="button"
             onClick={handleStop}
@@ -211,7 +245,10 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
       )}
 
       {phase === "error" && (
-        <div className="flex flex-1 animate-scale-in flex-col items-center justify-center gap-4 text-center">
+        <div
+          onClick={handleBackgroundTap}
+          className="flex flex-1 animate-scale-in flex-col items-center justify-center gap-4 text-center"
+        >
           <p className="text-xl font-bold text-white sm:text-2xl">
             เกิดข้อผิดพลาด
           </p>
@@ -222,12 +259,15 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
       )}
 
       {phase === "confirm" && (
-        <div className="flex flex-1 animate-scale-in flex-col gap-4 overflow-y-auto py-4">
-          <p className="text-center text-sm text-white/80">
+        <div
+          onClick={handleBackgroundTap}
+          className="flex min-h-0 flex-1 animate-scale-in flex-col gap-4 pt-4"
+        >
+          <p className="shrink-0 text-center text-sm text-white/80">
             ได้ยินว่า &mdash; ตรวจสอบหรือแก้ไขก่อนค้นหา
           </p>
 
-          <div className="mx-auto flex w-full max-w-md items-center gap-3 rounded-full border border-white/15 bg-slate-900/50 px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-sm">
+          <div className="mx-auto flex w-full max-w-md shrink-0 items-center gap-3 rounded-full border border-white/15 bg-slate-900/50 px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-sm">
             <input
               type="text"
               autoFocus
@@ -251,36 +291,41 @@ export function ListeningScreen({ onCancel }: ListeningScreenProps) {
 
           {hasSearched &&
             (results.length > 0 ? (
-              <div className="mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-slate-900/50 shadow-2xl shadow-black/40 backdrop-blur-sm">
+              <div className="mx-auto min-h-0 w-full max-w-md flex-1 overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl border border-white/15 bg-slate-900/50 shadow-2xl shadow-black/40 backdrop-blur-sm">
                 <VideoResults videos={results} />
               </div>
             ) : (
-              <p className="mt-8 text-center text-base text-white/80">
+              <p className="mt-8 shrink-0 text-center text-base text-white/80">
                 ไม่พบเพลงที่ตรงกับที่ได้ยิน ลองแก้คำแล้วค้นหาใหม่ดูนะ
               </p>
             ))}
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-3 pt-4">
-        {phase === "confirm" || phase === "error" ? (
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="animate-slide-up rounded-full bg-white px-10 py-3 text-sm font-bold text-blue-600 shadow-lg transition-all duration-150 hover:scale-105 hover:opacity-90 active:scale-95 sm:text-base"
-          >
-            ลองอีกครั้ง
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="animate-slide-up rounded-full bg-white px-10 py-3 text-sm font-bold text-blue-600 shadow-lg transition-all duration-150 hover:scale-105 hover:opacity-90 active:scale-95 sm:text-base"
-          >
-            ยกเลิก
-          </button>
-        )}
-      </div>
+      {phase !== "confirm" && (
+        <div
+          onClick={handleBackgroundTap}
+          className="flex items-center justify-center gap-3 pb-8 pt-4 sm:pb-12"
+        >
+          {phase === "error" ? (
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="animate-slide-up rounded-full bg-white px-10 py-3 text-sm font-bold text-blue-600 shadow-lg transition-all duration-150 hover:scale-105 hover:opacity-90 active:scale-95 sm:text-base"
+            >
+              ลองอีกครั้ง
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="animate-slide-up rounded-full bg-white px-10 py-3 text-sm font-bold text-blue-600 shadow-lg transition-all duration-150 hover:scale-105 hover:opacity-90 active:scale-95 sm:text-base"
+            >
+              ยกเลิก
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

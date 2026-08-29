@@ -67,6 +67,14 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
     setRecentQueries(loadRecentQueries());
   }, []);
 
+  useEffect(() => {
+    const original = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = original;
+    };
+  }, []);
+
   function handleQueryChange(value: string) {
     setQuery(value);
     setSubmittedQuery(null);
@@ -144,7 +152,7 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
   const current = activeTab === "video" ? videoTab : webTab;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
+    <div className="fixed inset-0 z-50">
       <button
         type="button"
         aria-label="ปิดการค้นหา"
@@ -155,11 +163,11 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
       />
 
       <div
-        className={`relative z-10 mx-auto w-full max-w-xl px-4 pb-10 pt-24 sm:pt-28 ${
+        className={`pointer-events-none relative z-10 mx-auto flex h-full w-full max-w-xl flex-col px-4 pt-24 sm:pt-28 ${
           isClosing ? "animate-pull-down-out" : "animate-slide-down"
         }`}
       >
-        <div className="flex items-center gap-3 rounded-full border border-white/15 bg-slate-900/50 px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-sm transition-shadow duration-150">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-3 rounded-full border border-white/15 bg-slate-900/50 px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-sm transition-shadow duration-150">
           <input
             autoFocus
             type="text"
@@ -182,7 +190,7 @@ export function SearchDropdown({ onClose }: SearchDropdownProps) {
           </button>
         </div>
 
-        <div className="mt-3 overflow-hidden rounded-3xl border border-white/15 bg-slate-900/50 shadow-2xl shadow-black/40 backdrop-blur-sm">
+        <div className="pointer-events-auto mt-3 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-3xl border border-white/15 bg-slate-900/50 shadow-2xl shadow-black/40 backdrop-blur-sm">
           {showingRecent ? (
             <>
               <div className="flex items-center justify-between px-5 py-3">

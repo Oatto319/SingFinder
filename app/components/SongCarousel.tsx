@@ -177,7 +177,7 @@ export function SongCarousel({ onActiveSongChange }: SongCarouselProps) {
         <p className="text-base text-white/60">เพลงใหม่ที่มาแรงเร็ว</p>
       </div>
 
-      <div className="relative h-[420px] w-full [--slot-offset:150px] sm:h-[460px] sm:[--slot-offset:190px] md:h-[600px] md:[--slot-offset:260px] lg:w-[420px] lg:[--slot-offset:300px] 2xl:w-[1020px] 2xl:h-[660px] 2xl:[--slot-offset:320px]">
+      <div className="relative h-[420px] w-full [--slot-offset:150px] sm:h-[460px] sm:[--slot-offset:190px] md:h-[600px] md:[--slot-offset:260px] lg:w-[860px] lg:[--slot-offset:300px] 2xl:w-[1020px] 2xl:h-[660px] 2xl:[--slot-offset:320px]">
         {FEATURED_SONGS.map((song, index) => (
           <SongCard
             key={song.title}
